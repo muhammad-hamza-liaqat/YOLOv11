@@ -64,6 +64,7 @@ class ConveyorSimulator:
         self.total_frames = max(
             max(track.positions_by_frame.keys(), default=0) + 20 for track in self.tracks
         )
+        self._banner_messages: list[tuple[int, str, tuple[int, int, int]]] = []
 
     def tracks_at_frame(self, frame_index: int) -> list[tuple[int, float, float]]:
         visible: list[tuple[int, float, float]] = []
@@ -81,7 +82,7 @@ class ConveyorSimulator:
         cv2.rectangle(frame, (0, 330), (self.frame_size[0], 420), (70, 70, 70), -1)
         cv2.putText(
             frame,
-            "SIMULATION MODE - no camera required",
+            "SIMULATION MODE - verify packing vs missing alerts",
             (20, 40),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.8,
@@ -89,6 +90,21 @@ class ConveyorSimulator:
             2,
             cv2.LINE_AA,
         )
+        legend = [
+            "Green #1 & Orange #3: should reach packing zone -> PACKED",
+            "Red #2: removed from conveyor early -> MISSING alert",
+        ]
+        for idx, line in enumerate(legend):
+            cv2.putText(
+                frame,
+                line,
+                (20, 100 + idx * 28),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.58,
+                (200, 200, 200),
+                1,
+                cv2.LINE_AA,
+            )
         cv2.putText(
             frame,
             f"Frame {frame_index}/{self.total_frames}",
@@ -137,7 +153,29 @@ class ConveyorSimulator:
                 2,
                 cv2.LINE_AA,
             )
+
+        banner_y = 170
+        for _, message, color in self._banner_messages:
+            cv2.rectangle(frame, (15, banner_y - 22), (1260, banner_y + 8), color, -1)
+            cv2.putText(
+                frame,
+                message,
+                (25, banner_y),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.62,
+                (20, 20, 20),
+                2,
+                cv2.LINE_AA,
+            )
+            banner_y += 36
+
         return frame
+
+    def _remember_alert(self, frame_index: int, alert: dict[str, Any]) -> None:
+        color = (60, 60, 255) if alert["alert_type"] == "product_missing" else (60, 200, 100)
+        self._banner_messages.append((frame_index, alert["message"], color))
+        # Keep only recent banners (last ~4 seconds at 10 fps).
+        self._banner_messages = self._banner_messages[-40:]
 
     def process_frame(self, frame_index: int) -> tuple[np.ndarray, list[dict[str, Any]]]:
         visible_tracks = self.tracks_at_frame(frame_index)
@@ -147,18 +185,46 @@ class ConveyorSimulator:
         for product in changed:
             if product.status == ProductStatus.MISSING:
                 alert = self.alerts.create_missing_alert(product)
-                new_alerts.append(alert.to_dict())
+                payload = alert.to_dict()
+                new_alerts.append(payload)
+                self._remember_alert(frame_index, payload)
             elif product.status == ProductStatus.PACKED:
                 alert = self.alerts.create_packed_alert(product)
-                new_alerts.append(alert.to_dict())
+                payload = alert.to_dict()
+                new_alerts.append(payload)
+                self._remember_alert(frame_index, payload)
 
         return self.render_frame(frame_index), new_alerts
+
+    def _create_video_writer(self, output_path: str) -> cv2.VideoWriter:
+        cv2 = cv2_module()
+        path = Path(output_path)
+        if path.suffix.lower() == ".mp4":
+            candidates = ("avc1", "mp4v")
+        else:
+            candidates = ("MJPG", "XVID")
+
+        for codec in candidates:
+            writer = cv2.VideoWriter(
+                str(path),
+                cv2.VideoWriter_fourcc(*codec),
+                10.0,
+                self.frame_size,
+            )
+            if writer.isOpened():
+                return writer
+            writer.release()
+
+        raise RuntimeError(
+            f"Unable to create video writer for {output_path}. "
+            "Try output/simulation.avi instead."
+        )
 
     def run(
         self,
         *,
         display: bool = True,
-        output_path: str | None = "output/simulation.mp4",
+        output_path: str | None = "output/simulation.avi",
     ) -> dict[str, Any]:
         if output_path:
             Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -182,13 +248,7 @@ class ConveyorSimulator:
                     print(f"[ALERT] {alert['alert_type']}: {alert['message']}")
 
                 if writer is None and output_path:
-                    fourcc = cv2_module().VideoWriter_fourcc(*"mp4v")
-                    writer = cv2.VideoWriter(
-                        output_path,
-                        fourcc,
-                        10.0,
-                        self.frame_size,
-                    )
+                    writer = self._create_video_writer(output_path)
 
                 if writer is not None:
                     writer.write(frame)
@@ -208,7 +268,11 @@ class ConveyorSimulator:
         print("Simulation finished.")
         print(f"Summary: {summary}")
         if output_path:
-            print(f"Saved video: {output_path}")
+            saved = Path(output_path)
+            if saved.exists() and saved.stat().st_size > 0:
+                print(f"Saved video: {saved.resolve()}")
+            else:
+                print(f"WARNING: video file was not created at {output_path}")
         print(f"Alerts log: {self.settings.alerts_log_path}")
         print(f"Total alerts: {len(all_alerts)}")
 
