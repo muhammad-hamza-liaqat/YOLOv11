@@ -224,8 +224,10 @@ class ConveyorSimulator:
         self,
         *,
         display: bool = True,
-        output_path: str | None = "output/simulation.avi",
+        output_path: str | None = None,
     ) -> dict[str, Any]:
+        if output_path is None:
+            output_path = default_output_path()
         if output_path:
             Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -281,6 +283,12 @@ class ConveyorSimulator:
             "alerts": all_alerts,
             "output_path": output_path,
         }
+
+
+def default_output_path() -> str:
+    from datetime import datetime
+
+    return f"output/sim_{datetime.now():%H%M%S}.avi"
 
 
 def cv2_module():

@@ -45,8 +45,8 @@ def parse_args() -> argparse.Namespace:
     )
     sim_parser.add_argument(
         "--output",
-        default="output/simulation.avi",
-        help="Annotated output video path (default: output/simulation.avi).",
+        default=None,
+        help="Annotated output video path (default: output/sim_HHMMSS.avi, unique per run).",
     )
 
     return parser.parse_args()
