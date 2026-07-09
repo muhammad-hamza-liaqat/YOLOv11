@@ -1,27 +1,26 @@
 from __future__ import annotations
 
+import cv2
 import numpy as np
-import supervision as sv
 
 from app.models.schemas import ZoneConfig, ZoneType
 
 
 class ZoneManager:
-    """Maps polygon zones to supervision triggers for point-in-zone checks."""
+    """Maps polygon zones to point-in-zone checks."""
 
     def __init__(self, zones: list[ZoneConfig]) -> None:
         self.zones = zones
         self._by_name: dict[str, ZoneConfig] = {zone.name: zone for zone in zones}
-        self._triggers: dict[str, sv.PolygonZone] = {}
+        self._polygons: dict[str, np.ndarray] = {}
         for zone in zones:
-            polygon = np.array(zone.polygon, dtype=np.int32)
-            self._triggers[zone.name] = sv.PolygonZone(polygon=polygon)
+            self._polygons[zone.name] = np.array(zone.polygon, dtype=np.int32)
 
     def get_zone_names_for_point(self, x: float, y: float) -> list[str]:
-        point = np.array([[x, y]], dtype=np.float32)
         matched: list[str] = []
-        for name, trigger in self._triggers.items():
-            if trigger.trigger(point).any():
+        for name, polygon in self._polygons.items():
+            inside = cv2.pointPolygonTest(polygon, (float(x), float(y)), False)
+            if inside >= 0:
                 matched.append(name)
         return matched
 
@@ -53,7 +52,6 @@ class ZoneManager:
                 ZoneType.CONVEYOR: (0, 255, 0),
                 ZoneType.PACKING: (255, 140, 0),
             }[zone.type]
-            cv2 = __import__("cv2")
             cv2.polylines(annotated, [polygon], isClosed=True, color=color, thickness=2)
             anchor = polygon[0]
             cv2.putText(
