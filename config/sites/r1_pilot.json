@@ -1,0 +1,13 @@
+{
+  "line_id": "R1",
+  "line_name": "Line R1 - Wrapping (Pilot)",
+  "cameras": [
+    {
+      "camera_id": "R1-CAM-01",
+      "machine_id": "R1-WRAPPER-A",
+      "source": "samples/video1.mp4",
+      "zones_config": "config/video1_zones.json",
+      "enabled": true
+    }
+  ]
+}

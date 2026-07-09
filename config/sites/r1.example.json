@@ -1,0 +1,20 @@
+{
+  "line_id": "R1",
+  "line_name": "Line R1 - Wrapping",
+  "cameras": [
+    {
+      "camera_id": "R1-CAM-01",
+      "machine_id": "R1-WRAPPER-A",
+      "source": "rtsp://admin:PASSWORD@192.168.1.100:554/h264Preview_01_01",
+      "zones_config": "config/sites/r1_cam01_zones.json",
+      "enabled": true
+    },
+    {
+      "camera_id": "R1-CAM-02",
+      "machine_id": "R1-WRAPPER-B",
+      "source": "rtsp://admin:PASSWORD@192.168.1.101:554/h264Preview_01_01",
+      "zones_config": "config/sites/r1_cam02_zones.json",
+      "enabled": true
+    }
+  ]
+}

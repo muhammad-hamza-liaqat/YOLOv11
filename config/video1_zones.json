@@ -1,0 +1,17 @@
+[
+  {
+    "name": "entry_zone",
+    "type": "entry",
+    "polygon": [[750, 480], [1150, 520], [1150, 680], [750, 620]]
+  },
+  {
+    "name": "conveyor_zone",
+    "type": "conveyor",
+    "polygon": [[420, 320], [900, 480], [1100, 580], [550, 420]]
+  },
+  {
+    "name": "packing_zone",
+    "type": "packing",
+    "polygon": [[30, 150], [480, 150], [480, 580], [30, 580]]
+  }
+]

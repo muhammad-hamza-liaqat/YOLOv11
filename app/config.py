@@ -17,6 +17,7 @@ class Settings:
     iou: float = 0.45
     device: str = ""
     product_class_ids: list[int] = field(default_factory=lambda: [0])
+    detect_mode: str = "yolo"  # yolo | color
     miss_tolerance_frames: int = 30
     packing_confirm_frames: int = 10
     zones_config_path: str = "config/zones.json"
@@ -37,6 +38,7 @@ class Settings:
                 for x in os.getenv("PRODUCT_CLASS_IDS", "0").split(",")
                 if x.strip()
             ],
+            detect_mode=os.getenv("DETECT_MODE", "yolo"),
             miss_tolerance_frames=int(os.getenv("MISS_TOLERANCE_FRAMES", "30")),
             packing_confirm_frames=int(os.getenv("PACKING_CONFIRM_FRAMES", "10")),
             zones_config_path=os.getenv("ZONES_CONFIG_PATH", "config/zones.json"),

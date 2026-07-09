@@ -47,5 +47,6 @@ dist/
 .eggs/
 
 public/
+output/
 *.log
 *.logs
