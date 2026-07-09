@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+opencv-python
+ultralytics
+supervision
+numpy
+pillow
+python-multipart
+pydantic>=2.0

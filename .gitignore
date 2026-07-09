@@ -1,0 +1,51 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+
+env/
+venv/
+.venv/
+
+.env
+.env.*
+*.env
+*.sqlite3
+*.db
+
+# ===============================
+# Alembic
+# ===============================
+# Ignore compiled migration cache
+app/migrations/versions/__pycache__/
+
+# ===============================
+# OS / Editor junk
+# ===============================
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===============================
+# Test / Coverage
+# ===============================
+.coverage
+htmlcov/
+.pytest_cache/
+
+# ===============================
+# Build / Distribution
+# ===============================
+build/
+dist/
+*.egg-info/
+.eggs/
+
+public/
+*.log
+*.logs
